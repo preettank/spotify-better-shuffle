@@ -224,14 +224,14 @@ def playlists_devices(sp):
     iteration = 0
     all_playlists = []
     while True:
-        playlists = sp.current_user_playlists(limit=50, offset=0)['items']
+        playlists = sp.current_user_playlists(limit=50, offset=iteration * 50)['items']
         iteration += 1
         all_playlists += playlists
         if (len(playlists) < 50):
             break
 
     playlist_data = []
-    for i, playlist in enumerate(playlists):
+    for i, playlist in enumerate(all_playlists):
         playlist_data.append([playlist['name'], playlist['uri'], playlist['id'], playlist['owner']['display_name']])
 
     devices = sp.devices()['devices']
