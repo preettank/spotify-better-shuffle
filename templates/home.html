@@ -8,9 +8,10 @@
 <script>
     window.addEventListener('pageshow', function() {
         const loginButton = document.getElementById('loginButton');
+        const loginButtonText = document.getElementById('loginButtonText');
         loginButton.classList.remove('is-disabled');
         loginButton.removeAttribute('aria-disabled');
-        loginButton.textContent = 'Login with Spotify';
+        loginButtonText.textContent = 'Login with Spotify';
     });
 
     function setLoginLoading(event) {
@@ -21,7 +22,7 @@
         }
         loginButton.classList.add('is-disabled');
         loginButton.setAttribute('aria-disabled', 'true');
-        loginButton.textContent = 'Logging in...';
+        loginButton.querySelector('.loginButtonText').textContent = 'Logging in...';
     }
 </script>
 </head>
@@ -41,25 +42,28 @@
 
     <div class="steps-container">
         <div class="step">
-            <p class="step-number">Step 1</p>
-            <p class="step-description">Connect your Spotify</p>
+            <span class="step-number">1</span>
+            <p class="step-description">Connect Spotify</p>
         </div>
         <div class="step">
-            <p class="step-number">Step 2</p>
-            <p class="step-description">Choose Playlist and Device</p>
+            <span class="step-number">2</span>
+            <p class="step-description">Pick playlist and device</p>
         </div>
         <div class="step">
-            <p class="step-number">Step 3</p>
-            <p class="step-description">Shuffle Playlist</p>
+            <span class="step-number">3</span>
+            <p class="step-description">Shuffle playlist</p>
         </div>
         <div class="step">
-            <p class="step-number">Step 4</p>
-            <p class="step-description">Enjoy Music</p>
+            <span class="step-number">4</span>
+            <p class="step-description">Enjoy music</p>
         </div>
     </div>
 
     <div class="login">
-        <a id = "loginButton" class = "loginButton" href="/login" onclick="setLoginLoading(event)">Login with Spotify</a>
+        <a id = "loginButton" class = "loginButton" href="/login" onclick="setLoginLoading(event)">
+            <img src="../static/Spotify_Icon_RGB_White.png" alt="" class="loginButtonIcon">
+            <span id="loginButtonText" class="loginButtonText">Login with Spotify</span>
+        </a>
     </div>
 
     <div class="gif">

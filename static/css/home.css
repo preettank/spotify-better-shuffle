@@ -1,15 +1,18 @@
 body {
-    --bg: #101318;
-    --text: #f4f7f5;
+    --bg: hsl(230, 40%, 10%);
+    --surface: #151e3f;
+    --surface-raised: #1c2852;
+    --line: #34406c;
+    --text: hsl(230, 100%, 95%);
+    --muted: hsl(230, 32%, 78%);
     --green: #1ed760;
-    --sb-track-color: #101318;
+    --green-strong: #18b851;
+    --sb-track-color: hsl(230, 40%, 10%);
     --sb-thumb-color: #1ed760;
     --sb-size: 12px;
     font: 100% / 1.5 Inconsolata, monospace;
     color: var(--text);
-    background:
-        radial-gradient(circle at top left, rgba(30, 215, 96, 0.12), transparent 28rem),
-        linear-gradient(180deg, #151922 0%, var(--bg) 22rem);
+    background-color: var(--bg);
     background-size: cover;
     background-position: center;
     background-repeat: repeat;
@@ -82,49 +85,93 @@ body::-webkit-scrollbar {
 }
 .steps-container {
     display: flex;
-    justify-content: space-around;
+    justify-content: center;
+    gap: 26px;
+    width: min(920px, calc(100% - 40px));
+    margin: 10px auto 0;
     padding: 5px;
 }
 .step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 0;
     text-align: center;
-    margin: 10px 10px;
+    margin: 10px 0;
+    padding: 0 8px;
+}
+.step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: calc(50% + 31px);
+    width: calc(100% - 36px);
+    height: 2px;
+    background-color: rgba(30, 215, 96, 0.45);
 }
 .step-number {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: var(--green);
+    color: #06140b;
     font-weight: bold; 
-    color: hsl(230, 100%, 85%); 
-    font-size: 1.2em;
-    margin-bottom: 5px;
+    font-size: 1.05em;
 }
 
 .step-description {
-    font-size: 1.6em;
+    font-size: 1.05em;
+    font-weight: 700;
     color: hsl(230, 100%, 95%); 
-    margin-top: 0;
+    margin: 0;
+    text-align: center;
 }
 
 .login {
     display: flex;
     justify-content: center;
-    margin-top: 20px;
+    margin-top: 24px;
 }
 .loginButton {
-    padding: 10px 30px;
-    background-color: white;
-    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 198px;
+    min-height: 44px;
+    padding: 10px 24px;
+    background-color: var(--green);
+    border: 1px solid rgba(30, 215, 96, 0.65);
+    border-radius: 999px;
     text-decoration: none;
     font-weight: bold;
-    color: black;
+    color: #06140b;
     margin: 20px;
     margin-bottom: 60px;
+    box-shadow: 0 0 18px rgba(30, 215, 96, 0.24);
+    transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 .loginButton:hover {
-    background-color: #1ed760;
+    background-color: var(--green-strong);
+    box-shadow: 0 0 26px rgba(30, 215, 96, 0.36);
+    transform: translateY(-1px);
+}
+.loginButtonIcon {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
 }
 .loginButton.is-disabled {
-    background-color: #1ed760;
-    color: black;
+    background-color: var(--green);
+    color: #06140b;
     cursor: not-allowed;
     opacity: 0.72;
+    transform: none;
 }
 /* Keyframes for glowing animation */
 @keyframes neonGlow {
@@ -229,6 +276,27 @@ footer {
     }
     .steps-container {
         flex-direction: column;
+        width: min(520px, calc(100% - 36px));
+        gap: 8px;
+    }
+    .step {
+        margin: 0;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        text-align: left;
+    }
+    .step:not(:last-child)::after {
+        top: auto;
+        right: auto;
+        bottom: -10px;
+        left: 19px;
+        width: 2px;
+        height: 12px;
+        transform: none;
+    }
+    .step-description {
+        text-align: left;
     }
     .gif {
         max-width: 1000px;
