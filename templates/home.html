@@ -7,8 +7,22 @@
     <link rel="icon" type="image/png" href="../static/frog-head.png" sizes="192x192">
 <script>
     window.addEventListener('pageshow', function() {
-        loginButton.style.cursor = 'pointer'; 
+        const loginButton = document.getElementById('loginButton');
+        loginButton.classList.remove('is-disabled');
+        loginButton.removeAttribute('aria-disabled');
+        loginButton.textContent = 'Login with Spotify';
     });
+
+    function setLoginLoading(event) {
+        const loginButton = event.currentTarget;
+        if (loginButton.classList.contains('is-disabled')) {
+            event.preventDefault();
+            return;
+        }
+        loginButton.classList.add('is-disabled');
+        loginButton.setAttribute('aria-disabled', 'true');
+        loginButton.textContent = 'Logging in...';
+    }
 </script>
 </head>
 <body>
@@ -45,7 +59,7 @@
     </div>
 
     <div class="login">
-        <a id = "loginButton" class = "loginButton" href="/login" onclick="this.style.cursor='wait'">Login with Spotify</a>
+        <a id = "loginButton" class = "loginButton" href="/login" onclick="setLoginLoading(event)">Login with Spotify</a>
     </div>
 
     <div class="gif">
@@ -68,7 +82,7 @@
             </div>
         </div>
         <img src="../static/frog-head.png" alt="frog head" class="footer-logo">
-        <p class="footer-text">© 2024 bettershuffle.com - All rights reserved.</p>
+        <p class="footer-text">© 2026 bettershuffle.com - All rights reserved.</p>
     </footer>
     
 </body>

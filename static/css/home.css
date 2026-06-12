@@ -1,7 +1,15 @@
 body {
+    --bg: #101318;
+    --text: #f4f7f5;
+    --green: #1ed760;
+    --sb-track-color: #101318;
+    --sb-thumb-color: #1ed760;
+    --sb-size: 12px;
     font: 100% / 1.5 Inconsolata, monospace;
-    color: hsl(230, 100%, 95%);
-    background-color: hsl(230, 40%, 10%);
+    color: var(--text);
+    background:
+        radial-gradient(circle at top left, rgba(30, 215, 96, 0.12), transparent 28rem),
+        linear-gradient(180deg, #151922 0%, var(--bg) 22rem);
     background-size: cover;
     background-position: center;
     background-repeat: repeat;
@@ -10,10 +18,8 @@ body {
     padding: 0;
     height: 100%;
     overflow: auto;
-    --sb-track-color: (230, 40%, 10%);
-    --sb-thumb-color: #1ed760;
-    --sb-size: 14px;
 }
+
 body::-webkit-scrollbar {
     width: var(--sb-size);
   }
@@ -113,6 +119,12 @@ body::-webkit-scrollbar {
 }
 .loginButton:hover {
     background-color: #1ed760;
+}
+.loginButton.is-disabled {
+    background-color: #1ed760;
+    color: black;
+    cursor: not-allowed;
+    opacity: 0.72;
 }
 /* Keyframes for glowing animation */
 @keyframes neonGlow {

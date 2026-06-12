@@ -9,126 +9,171 @@
     <script src="https://unpkg.com/htmx.org@1.9.4" integrity="sha384-zUfuhFKKZCbHTY6aRR46gxiqszMk5tcHjsVFxnUo8VMus4kHGVdIYVbOYYNlKmHV" crossorigin="anonymous"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const rows = document.querySelectorAll('.table tr');
+            const rows = document.querySelectorAll('.queue-row');
             const urisInput = document.getElementById('send_back');
             const createPlaylistButton = document.getElementById('c_playlist');
-        
+
             rows.forEach(row => {
                 row.addEventListener('click', function() {
-                    const rowIndex = this.getAttribute('hx-vals');
+                    if (!urisInput) {
+                        return;
+                    }
+
+                    const rowIndex = this.dataset.rowIndex;
                     const uris = urisInput.value;
-                    
-                    // send both rowIndex and uris to endpoint
+
                     fetch('/rowClicked', {
-                        method: 'POST', 
+                        method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                         },
                         body: JSON.stringify({ rowIndex, uris }),
                     })
-                    .then(response =>  {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
                     })
                     .catch(error => {
                         console.error('Error:', error);
                     });
                 });
             });
-            createPlaylistButton.addEventListener('click', function() {
-                const uris = urisInput.value; // Retrieve URIs from the hidden input
-                createPlaylistButton.disabled = true; // Disable button after use
-                createPlaylistButton.style.cursor = 'wait';
 
-                fetch('/createPlaylist', {
-                    method: 'POST', 
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ uris }), // Send URIs to endpoint
-                })
-                .then(response =>  {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    }
-                    createPlaylistButton.value = 'Playlist Saved'; // Change button text
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                })
-                .finally(() => {
-                    createPlaylistButton.style.cursor = 'pointer';
+            if (createPlaylistButton && urisInput) {
+                createPlaylistButton.addEventListener('click', function() {
+                    const uris = urisInput.value;
+                    createPlaylistButton.disabled = true;
+                    createPlaylistButton.value = 'Saving...';
+
+                    fetch('/createPlaylist', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ uris }),
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        createPlaylistButton.value = 'Playlist Saved';
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        createPlaylistButton.disabled = false;
+                        createPlaylistButton.value = 'Save as Playlist';
+                    });
                 });
-            });
-
+            }
         });
-    </script>        
+    </script>
     <title>Better Shuffle - Randomly Yours</title>
 </head>
 <body>
-    <h1 style="text-align: center"><b>Better Shuffle</b></h1>
-    <div class = 'image'>
-    <img src="../static/Spotify_Logo_RGB_White.png" style="width: 280px; height: auto; text-align: center;">
-    </div>
-    <h2 style="text-align: center">Choose Playlist and Device: </h2>
-    <form id="shufflePlaylist" action="/getPlaylist" method="POST">
-        <div class = 'selection'>
-            <select name="playlists" class = "Input" id="playlists">
-                {% for playlist in playlist_data %}
-                <option value="{{ playlist[2] }}">{{ playlist[0] }} by {{ playlist[3] }}</option>
-                {% endfor %}
-            </select>
-            <select name="devices" class = "Input" id="devices">
-                {% for device in devices %}
-                <option value ="{{ device['id'] }}">{{ device['name'] }}</option>
-                {% endfor %}
-            </select>
-        </div>
+    <main class="app-shell">
+        <header class="app-header">
+            <a class="brand" href="/">
+                <img src="../static/frog-head.png" alt="" class="brand-icon">
+                <span>Better Shuffle</span>
+            </a>
+            <div class="spotify-mark">
+                <span>Made for</span>
+                <img src="../static/Spotify_Logo_RGB_White.png" alt="Spotify">
+            </div>
+        </header>
 
-        <div class = 'clicker'>
-            <input type="submit" value="Shuffle Playlist" onclick="this.disabled=true;this.form.submit();this.value='Shuffling...';">
-        </div>
-    </form>
-    {% if track_data|length > 1 %}
-    <div class = 'create_playlist'>
-        <input type="button" class="c_playlist" name="c_playlist" id = "c_playlist" value="Create Into New Playlist">
-        <!-- Stores uri data in input as a way to cache the currently shuffled tracks -->
-        <input type="hidden" id = "send_back" name="send_back" value="{{ uris }}" readonly>
-    </div>
-    {% endif %}
+        <section class="control-panel" aria-label="Shuffle controls">
+            <div class="panel-heading">
+                <p class="eyebrow">Playlist queue</p>
+                <h1>Build a truly random play order.</h1>
+            </div>
 
-    {% if user_premium_status != "premium" and track_data|length > 1 %}
-    <p style="text-align:center;">Spotify does not support playback for free users, however, you can save the shuffled songs to your own playlist and play in order.</p>
-    {% endif %}
+            <form id="shufflePlaylist" action="/getPlaylist" method="POST" class="shuffle-form">
+                <label class="field">
+                    <span>Playlist</span>
+                    <select name="playlists" id="playlists" {% if playlist_data|length == 0 %}disabled{% endif %}>
+                        {% for playlist in playlist_data %}
+                        <option value="{{ playlist[2] }}" {% if selected_playlist_id == playlist[2] %}selected{% endif %}>{{ playlist[0] }} by {{ playlist[3] }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
 
-    {% if track_data|length > 1 %}
-    <div class = 'create_playlist'>
-    <form hx-post="/skipTrack" hx-trigger="click">
-        <input type="submit" class="skipB" name="skipB" value="<- Previous Track">
-        <input type="submit" class="skip" name="skip" value="  Next Track ->  ">
-    </form>
-    </div>
+                <label class="field">
+                    <span>Device</span>
+                    <select name="devices" id="devices" {% if devices|length == 0 %}disabled{% endif %}>
+                        {% for device in devices %}
+                        <option value="{{ device['id'] }}" {% if selected_device_id == device['id'] %}selected{% endif %}>{{ device['name'] }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
 
-    <div class = 'table'>
-        <table>
-            <tr>
-                <th></th>
-                <th style="width: 50px; text-align: center;">Number</th>
-                <th style="width: 350px;">Title</th>
-                <th style="width: 350px">Artist(s)</th>
-            </tr>
+                <div class="shuffle-action">
+                    <input class="button button-primary" type="submit" value="Shuffle" {% if playlist_data|length == 0 or devices|length == 0 %}disabled{% endif %} onclick="this.disabled=true;this.form.submit();this.value='Shuffling...';">
+                    <div class="info-popover">
+                        <button class="info-button" type="button" aria-label="Shuffle instructions" aria-describedby="shuffle-help">?</button>
+                        <p class="info-tooltip" id="shuffle-help" role="tooltip">Choose a playlist and active Spotify device. Better Shuffle picks up to 75 playable tracks and sends them to that device.</p>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <section class="notice-stack" aria-live="polite">
+            {% if playlist_data|length == 0 %}
+            <p class="notice notice-warning">No Spotify playlists were found for this account.</p>
+            {% endif %}
+
+            {% if devices|length == 0 %}
+            <p class="notice notice-warning">No active Spotify devices found. Start playback in Spotify, then refresh this page.</p>
+            {% endif %}
+
+            {% if status_message %}
+            <p class="notice notice-warning">{{ status_message }}</p>
+            {% endif %}
+
+            {% if user_premium_status != "premium" and track_data|length > 0 %}
+            <p class="notice notice-info">Spotify playback controls require Premium. You can still save these shuffled songs as a playlist and play them in order.</p>
+            {% endif %}
+        </section>
+
+        {% if track_data|length > 0 %}
+        <section class="results-header">
+            <div>
+                <p class="eyebrow">Shuffled result</p>
+                <h2>{{ result_summary }}</h2>
+                {% if selected_device_name %}
+                <p class="muted">Ready on {{ selected_device_name }}</p>
+                {% endif %}
+            </div>
+
+            <div class="result-actions">
+                <input type="button" class="button button-secondary" name="c_playlist" id="c_playlist" value="Save as Playlist">
+                <input type="hidden" id="send_back" name="send_back" value='{{ uris }}' readonly>
+                <form hx-post="/skipTrack" hx-trigger="click" class="skip-controls">
+                    <input type="submit" class="button button-ghost" name="skipB" value="Previous">
+                    <input type="submit" class="button button-ghost" name="skip" value="Next">
+                </form>
+            </div>
+        </section>
+
+        <section class="queue" aria-label="Shuffled tracks">
+            <div class="queue-labels">
+                <span>Track</span>
+                <span>Original #</span>
+            </div>
             {% for track in track_data %}
-                <tr hx-vals='{"rowIndex": "{{ loop.index0 }}"}'>
-                    <td> <img src = {{ track[2] }} alt="Album image"> </td>
-                    <td>  #{{ track[1] }}</td>
-                    <td>{{ track[0] }}</td>
-                    <td>By: {{ track[3] }} </td>
-                </tr>
+            <button class="queue-row" type="button" data-row-index="{{ loop.index0 }}" aria-label="Play {{ track[0] }} by {{ track[3] }}">
+                <span class="queue-position">{{ loop.index }}</span>
+                <img src="{{ track[2] }}" alt="" class="album-art">
+                <span class="track-copy">
+                    <span class="track-title">{{ track[0] }}</span>
+                    <span class="track-artist">{{ track[3] }}</span>
+                </span>
+                <span class="track-origin">#{{ track[1] }}</span>
+            </button>
             {% endfor %}
-        </table>
-    </div>
-    {% endif %}
-    
+        </section>
+        {% endif %}
+    </main>
 </body>
 </html>

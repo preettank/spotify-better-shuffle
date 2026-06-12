@@ -50,11 +50,26 @@ def getPlaylist():
         print("user not logged in")
         return redirect(url_for("login", _external=False))
     sp = spotipy.Spotify(auth=token_info['access_token'])
+    playlist_data, devices = playlists_devices(sp)
+    user_premium_status = sp.current_user()['product']
 
     if request.method == 'POST':     
         # obtains the user-specified playlist/device id
         playlist_id = request.form.get('playlists')
         device = request.form.get('devices')
+        selected_playlist = next((playlist for playlist in playlist_data if playlist[2] == playlist_id), None)
+        selected_device = next((player for player in devices if player['id'] == device), None)
+
+        if not playlist_id or not device:
+            return render_template(
+                'getTracks.html',
+                playlist_data=playlist_data,
+                devices=devices,
+                user_premium_status=user_premium_status,
+                selected_playlist_id=playlist_id,
+                selected_device_id=device,
+                status_message="Choose both a playlist and an active Spotify device before shuffling.",
+            )
 
         # obtains user tracks from the specified playlist
         iteration = 0
@@ -94,6 +109,17 @@ def getPlaylist():
                 indexes[i+1].append(track['track']['artists'][0]['name'])
 
             available_tracks.append(i+1)
+
+        if not available_tracks:
+            return render_template(
+                'getTracks.html',
+                playlist_data=playlist_data,
+                devices=devices,
+                user_premium_status=user_premium_status,
+                selected_playlist_id=playlist_id,
+                selected_device_id=device,
+                status_message="This playlist does not have any playable tracks in your market.",
+            )
         
         # generates 75 random numbers from the available track indexes
         if len(available_tracks) > 75:
@@ -108,25 +134,62 @@ def getPlaylist():
             uris.append(indexes[num][0])
             track_data.append([indexes[num][1], num, indexes[num][2], indexes[num][3]])
 
-        playlist_data, devices = playlists_devices(sp)
+        uris_json = json.dumps(uris)
+        result_summary = f"{len(track_data)} tracks shuffled"
+        if selected_playlist:
+            result_summary += f" from {selected_playlist[0]}"
 
         # checks the premium status of the user, if not premium does not start playback
-        user_premium_status = sp.current_user()['product']
         if user_premium_status != "premium":
-            return render_template('getTracks.html', track_data=track_data, playlist_data = playlist_data, devices = devices, user_premium_status= user_premium_status, uris = uris)
+            return render_template(
+                'getTracks.html',
+                track_data=track_data,
+                playlist_data=playlist_data,
+                devices=devices,
+                user_premium_status=user_premium_status,
+                uris=uris_json,
+                selected_playlist_id=playlist_id,
+                selected_device_id=device,
+                selected_playlist_name=selected_playlist[0] if selected_playlist else None,
+                selected_device_name=selected_device['name'] if selected_device else None,
+                result_summary=result_summary,
+            )
         
         # starts playback on the user-specified device based on the track uris
         try:
             sp.start_playback(uris=uris, offset = {"position": 0}, device_id=device)
         except:
-            return "Must select both a playlist and a device. If no device showed up, activate the device by playing something on the player. Then go back to the previous page."
+            return render_template(
+                'getTracks.html',
+                track_data=track_data,
+                playlist_data=playlist_data,
+                devices=devices,
+                user_premium_status=user_premium_status,
+                uris=uris_json,
+                selected_playlist_id=playlist_id,
+                selected_device_id=device,
+                selected_playlist_name=selected_playlist[0] if selected_playlist else None,
+                selected_device_name=selected_device['name'] if selected_device else None,
+                result_summary=result_summary,
+                status_message="Spotify could not start playback. Start Spotify on your device, play anything briefly, then try again.",
+            )
         sp.shuffle(state=False, device_id=device)
 
-        return render_template("getTracks.html", track_data=track_data, playlist_data=playlist_data, devices = devices, user_premium_status= user_premium_status, uris = uris)
+        return render_template(
+            "getTracks.html",
+            track_data=track_data,
+            playlist_data=playlist_data,
+            devices=devices,
+            user_premium_status=user_premium_status,
+            uris=uris_json,
+            selected_playlist_id=playlist_id,
+            selected_device_id=device,
+            selected_playlist_name=selected_playlist[0] if selected_playlist else None,
+            selected_device_name=selected_device['name'] if selected_device else None,
+            result_summary=result_summary,
+        )
         
     else:
-        playlist_data, devices = playlists_devices(sp)
-        user_premium_status = sp.current_user()['product']
         return render_template('getTracks.html', playlist_data=playlist_data, devices = devices, user_premium_status= user_premium_status)
 
 # creates new playlist with the shuffled tracks
@@ -142,12 +205,12 @@ def createPlaylist():
 
     data = request.get_json()
 
-    uris = data.get('uris')
+    uris = json.loads(data.get('uris', '[]'))
     user_id = sp.current_user()['id']
 
     created_playlistID = sp.user_playlist_create(user=user_id, name="Better Shuffle Results", public=True, collaborative=False, description="Playlist automatically generated by bettershuffle.com")['id']
     # can only add a maxium of 100 so if total shuffled tracks is ever changed make sure to for loop below statment
-    sp.user_playlist_add_tracks(user=user_id, playlist_id=created_playlistID, tracks = eval(uris))
+    sp.user_playlist_add_tracks(user=user_id, playlist_id=created_playlistID, tracks=uris)
 
     response = make_response('', 204)
     return response
@@ -184,11 +247,10 @@ def rowClicked():
     sp = spotipy.Spotify(auth=token_info['access_token'])
 
     data = request.get_json()
-    row_index_json = data.get('rowIndex')
-    row_index = json.loads(row_index_json)['rowIndex']
-    uris = data.get('uris')
+    row_index = int(data.get('rowIndex', 0))
+    uris = json.loads(data.get('uris', '[]'))
 
-    sp.start_playback(uris=eval(uris), offset = {"position": row_index})
+    sp.start_playback(uris=uris, offset={"position": row_index})
 
     response = make_response('', 204)
     return response
